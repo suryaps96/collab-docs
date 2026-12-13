@@ -84,10 +84,9 @@ cp .env.example .env
 
 ## 7. Installation and setup
 
-Replace `<repository-url>` with the repository's actual clone URL:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/suryaps96/collab-docs
 cd Collab-docs
 python3.13 -m venv .venv
 source .venv/bin/activate
@@ -255,7 +254,7 @@ The project owner reports a successful Runner execution with 17/17 entries passi
 
 ## 16. Submission demo video
 
-Demo video link: _Add the Loom or Google Drive link before submission._
+Demo video link: https://www.loom.com/share/e501abbc835d4ac8bf8eaf0ba307b816
 
 ## 17. Limitations and implementation notes
 
