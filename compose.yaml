@@ -1,0 +1,17 @@
+
+services:
+  db:
+    image: postgres:16
+    container_name: collabdocs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "15434:5432"
+    volumes:
+      - collabdocs_pgdata:/var/lib/postgresql/data
+
+volumes:
+  collabdocs_pgdata:

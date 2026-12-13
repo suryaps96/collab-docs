@@ -1,0 +1,598 @@
+{
+  "info": {
+    "_postman_id": "d56dc53a-1868-48ad-b42d-9417fb66f2e4",
+    "name": "CollabDocs — Collaborative Document Platform",
+    "description": "The 17 required endpoint request items. In Collection Runner, registration runs twice to create a UUID owner and a separate UUID member; clear saved UUID variables before a fresh run. The owner remains the Basic Auth identity. The original PDF uses document for comment filtering; the API also accepts document_id as an alias. Use a disposable/local database for requests that create or change data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{owner_username}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{owner_password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" },
+    { "key": "registration_password", "value": "", "type": "string" },
+    { "key": "owner_username", "value": "", "type": "string" },
+    { "key": "owner_password", "value": "", "type": "string" },
+    { "key": "member_username", "value": "", "type": "string" },
+    { "key": "member_password", "value": "", "type": "string" },
+    { "key": "registration_username", "value": "", "type": "string" },
+    { "key": "registration_email", "value": "", "type": "string" },
+    { "key": "registration_phone", "value": "", "type": "string" },
+    { "key": "owner_user_id", "value": "", "type": "string" },
+    { "key": "member_user_id", "value": "", "type": "string" },
+    { "key": "workspace_id", "value": "", "type": "string" },
+    { "key": "workspace_member_id", "value": "", "type": "string" },
+    { "key": "document_id", "value": "", "type": "string" },
+    { "key": "document_version_id", "value": "", "type": "string" },
+    { "key": "comment_id", "value": "", "type": "string" },
+    { "key": "tag_id", "value": "", "type": "string" },
+    { "key": "tag_name", "value": "", "type": "string" },
+    { "key": "audit_log_id", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Register owner and member",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString() + Math.floor(Math.random() * 1000000).toString();",
+                  "if (!pm.collectionVariables.get('owner_user_id') || !pm.collectionVariables.get('registration_password')) {",
+                  "  const passwordSuffix = pm.variables.replaceIn('{{$guid}}').replace(/-/g, '');",
+                  "  pm.collectionVariables.set('registration_password', 'Collab-' + passwordSuffix + '-A9!');",
+                  "}",
+                  "pm.collectionVariables.set('registration_username', 'collabdocs_' + suffix);",
+                  "pm.collectionVariables.set('registration_email', 'collabdocs_' + suffix + '@example.test');",
+                  "pm.collectionVariables.set('registration_phone', '7' + String(Math.floor(1000000000 + Math.random() * 9000000000)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created user (201)', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.username).to.be.a('string');",
+                  "pm.expect(data).not.to.have.property('password');",
+                  "const ownerId = pm.collectionVariables.get('owner_user_id');",
+                  "if (!ownerId) {",
+                  "  pm.collectionVariables.set('owner_user_id', data.id);",
+                  "  pm.collectionVariables.set('owner_username', data.username);",
+                  "  pm.collectionVariables.set('owner_password', pm.collectionVariables.get('registration_password'));",
+                  "  pm.execution.setNextRequest('Register owner and member');",
+                  "} else {",
+                  "  pm.expect(data.id).not.to.eql(ownerId);",
+                  "  pm.collectionVariables.set('member_user_id', data.id);",
+                  "  pm.collectionVariables.set('member_username', data.username);",
+                  "  pm.collectionVariables.set('member_password', pm.collectionVariables.get('registration_password'));",
+                  "  pm.execution.setNextRequest('Get user by ID');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{registration_username}}\",\n  \"email\": \"{{registration_email}}\",\n  \"phone\": \"{{registration_phone}}\",\n  \"first_name\": \"CollabDocs\",\n  \"last_name\": \"Demo\",\n  \"password\": \"{{registration_password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/users/"
+          },
+          "response": []
+        },
+        {
+          "name": "Get user by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.id).to.eql(pm.collectionVariables.get('owner_user_id'));",
+                  "pm.expect(data).not.to.have.property('password');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/users/{{owner_user_id}}/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Workspaces",
+      "item": [
+        {
+          "name": "Create workspace",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created (201)', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.owner).to.eql(pm.collectionVariables.get('owner_user_id'));",
+                  "pm.collectionVariables.set('workspace_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CollabDocs Postman Workspace\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/workspaces/"
+          },
+          "response": []
+        },
+        {
+          "name": "Get workspace by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.id).to.eql(pm.collectionVariables.get('workspace_id'));",
+                  "pm.expect(data.member_count).to.be.a('number');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/workspaces/{{workspace_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Add editor member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created (201)', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.role).to.eql('editor');",
+                  "pm.expect(data.user).to.eql(pm.collectionVariables.get('member_user_id'));",
+                  "pm.collectionVariables.set('workspace_member_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{member_user_id}}\",\n  \"role\": \"editor\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/workspaces/{{workspace_id}}/members/"
+          },
+          "response": []
+        },
+        {
+          "name": "List workspace members",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data).to.be.an('array');",
+                  "pm.expect(data.length).to.be.greaterThan(0);",
+                  "const member = data.find(function (item) { return item.user === pm.collectionVariables.get('member_user_id'); });",
+                  "pm.expect(member).to.exist;",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(member.id).to.match(uuidPattern);",
+                  "pm.expect(member.user).to.match(uuidPattern);",
+                  "pm.expect(member.workspace).to.eql(pm.collectionVariables.get('workspace_id'));",
+                  "pm.expect(member.id).to.eql(pm.collectionVariables.get('workspace_member_id'));",
+                  "pm.collectionVariables.set('workspace_member_id', member.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/workspaces/{{workspace_id}}/members/"
+          },
+          "response": []
+        },
+        {
+          "name": "Get workspace summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.member_count).to.be.a('number');",
+                  "pm.expect(data.document_count).to.be.a('number');",
+                  "pm.expect(data.comments_count).to.be.a('number');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/workspaces/{{workspace_id}}/summary/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tags",
+      "item": [
+        {
+          "name": "Create tag",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('tag_name', 'postman-tag-' + Date.now().toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created (201)', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.name).to.eql(pm.collectionVariables.get('tag_name'));",
+                  "pm.collectionVariables.set('tag_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{tag_name}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/tags/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "Create document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created (201)', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.workspace).to.eql(pm.collectionVariables.get('workspace_id'));",
+                  "pm.expect(data.created_by).to.eql(pm.collectionVariables.get('owner_user_id'));",
+                  "pm.expect(data.version_count).to.eql(1);",
+                  "pm.collectionVariables.set('document_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman collaboration guide\",\n  \"content\": \"Initial document content for the CollabDocs API collection.\",\n  \"workspace\": \"{{workspace_id}}\",\n  \"status\": \"draft\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/documents/"
+          },
+          "response": []
+        },
+        {
+          "name": "Update document (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.id).to.eql(pm.collectionVariables.get('document_id'));",
+                  "pm.expect(data.content).to.eql('Updated content from the Postman collection.');",
+                  "pm.expect(data.version_count).to.be.greaterThan(1);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman collaboration guide\",\n  \"content\": \"Updated content from the Postman collection.\",\n  \"workspace\": \"{{workspace_id}}\",\n  \"status\": \"published\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/documents/{{document_id}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "List document versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data).to.be.an('array');",
+                  "pm.expect(data.length).to.be.greaterThan(0);",
+                  "pm.expect(data[0]).to.have.property('version_number');",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "data.forEach(function (version) {",
+                  "  pm.expect(version.id).to.match(uuidPattern);",
+                  "  pm.expect(version.document).to.eql(pm.collectionVariables.get('document_id'));",
+                  "  pm.expect(version.saved_by).to.eql(pm.collectionVariables.get('owner_user_id'));",
+                  "});",
+                  "pm.collectionVariables.set('document_version_id', data[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/documents/{{document_id}}/versions/"
+          },
+          "response": []
+        },
+        {
+          "name": "Get document statistics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.version_count).to.be.greaterThan(0);",
+                  "pm.expect(data.contributor_count).to.be.a('number');",
+                  "pm.expect(data.comment_count).to.be.a('number');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/documents/{{document_id}}/stats/"
+          },
+          "response": []
+        },
+        {
+          "name": "Attach tag to document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.message).to.eql('Tags added successfully.');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tag_ids\": [\"{{tag_id}}\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/documents/{{document_id}}/tags/"
+          },
+          "response": []
+        },
+        {
+          "name": "List documents with filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data).to.be.an('array');",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "data.forEach(function (document) { pm.expect(document.id).to.match(uuidPattern); });",
+                  "pm.expect(data.some(function (item) { return item.id === pm.collectionVariables.get('document_id'); })).to.eql(true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/documents/?workspace={{workspace_id}}&status=published&tag={{tag_name}}&search=Postman"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Comments",
+      "item": [
+        {
+          "name": "Create top-level comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created (201)', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "pm.expect(data.id).to.match(uuidPattern);",
+                  "pm.expect(data.document).to.eql(pm.collectionVariables.get('document_id'));",
+                  "pm.expect(data.document).to.match(uuidPattern);",
+                  "pm.expect(data.author).to.eql(pm.collectionVariables.get('owner_user_id'));",
+                  "pm.expect(data.parent).to.eql(null);",
+                  "pm.collectionVariables.set('comment_id', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document\": \"{{document_id}}\",\n  \"content\": \"Please review this section before the next meeting.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/comments/"
+          },
+          "response": []
+        },
+        {
+          "name": "List comments by document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data).to.be.an('array');",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "const comment = data.find(function (item) { return item.id === pm.collectionVariables.get('comment_id'); });",
+                  "pm.expect(comment).to.exist;",
+                  "pm.expect(comment.id).to.match(uuidPattern);",
+                  "pm.expect(comment.document).to.eql(pm.collectionVariables.get('document_id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/comments/?document={{document_id}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Audit Logs",
+      "item": [
+        {
+          "name": "List audit logs with filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data).to.be.an('array');",
+                  "const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;",
+                  "const entry = data.find(function (item) { return item.object_id === pm.collectionVariables.get('document_id'); });",
+                  "pm.expect(entry).to.exist;",
+                  "pm.expect(entry.id).to.match(uuidPattern);",
+                  "pm.expect(entry.object_id).to.match(uuidPattern);",
+                  "pm.expect(entry.actor).to.eql(pm.collectionVariables.get('owner_user_id'));",
+                  "pm.collectionVariables.set('audit_log_id', entry.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/audit-logs/?actor={{owner_user_id}}&from=2000-01-01T00:00:00Z&to=2099-12-31T23:59:59Z"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

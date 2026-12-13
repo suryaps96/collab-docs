@@ -1,0 +1,26 @@
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local environment files; keep the safe template eligible for Git
+.env
+.env.*
+!.env.example
+
+# Local databases and logs
+*.sqlite3
+*.sqlite3-*
+*.log
+
+# Local OS files and supplied assignment source; publish only if permitted
+.DS_Store
+/collab-docs-briefing.pdf
